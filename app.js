@@ -501,6 +501,8 @@
   palList.addEventListener("click", (e) => { const b = e.target.closest(".pal-item"); if (b) runPal(+b.dataset.idx); });
   palList.addEventListener("mousemove", (e) => { const b = e.target.closest(".pal-item"); if (b && +b.dataset.idx !== palSel) selPal(+b.dataset.idx); });
   $("#open-search").addEventListener("click", openPalette);
+  $("#pal-close").addEventListener("click", (e) => { e.preventDefault(); closePalette(); });
+  pal.addEventListener("click", (e) => { if (e.target === pal) closePalette(); }); // tap outside the search box
 
   /* ---------- popovers ---------- */
   function togglePop(p, force) {
@@ -514,6 +516,7 @@
   const closePops = () => { themePop.hidden = timerPop.hidden = true; $("#theme-btn").setAttribute("aria-expanded", "false"); $("#timer-btn").setAttribute("aria-expanded", "false"); };
   $("#theme-btn").addEventListener("click", () => togglePop(themePop));
   $("#timer-btn").addEventListener("click", () => togglePop(timerPop));
+  $$("[data-close-pop]").forEach((b) => b.addEventListener("click", closePops));
 
   /* ---------- focus timer (Pomodoro) ---------- */
   const T = Object.assign({ min: 25, mode: "Focus session", end: 0, left: 25 * 60 }, load("cardly:timer"));
