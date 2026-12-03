@@ -4,15 +4,14 @@
  * This worker tries each provider in order and answers in the same Gemini
  * format, so the site never needs to know which model replied:
  *
- *   1. Groq           (secret GROQ_API_KEY)    default model: openai/gpt-oss-120b
- *   2. Google Gemini  (secret GEMINI_API_KEY)  default model: gemini-flash-latest
- *   3. Gemini Lite    (same key)               default model: gemini-flash-lite-latest
- *   4. Cloudflare Workers AI (binding "AI")    default model: @cf/meta/llama-3.3-70b-instruct-fp8-fast
+ *   1. Groq                 (secret GROQ_API_KEY)    default model: openai/gpt-oss-120b
+ *   2. Google Gemini Flash  (secret GEMINI_API_KEY)  default model: gemini-3.8-flash
+ *   3. Cloudflare Workers AI (binding "AI")          default model: @cf/meta/llama-3.3-70b-instruct-fp8-fast  (last resort)
  *
  * A provider is skipped if its key/binding is missing, and the next one is
  * tried if it hits a rate limit, errors, or times out.
  * Optional plain-text variables to override models:
- *   GROQ_MODEL, GEMINI_MODEL, GEMINI_LITE_MODEL, CF_MODEL, ALLOWED_ORIGINS (comma-separated)
+ *   GROQ_MODEL, GEMINI_MODEL, CF_MODEL, ALLOWED_ORIGINS (comma-separated)
  */
 
 const DEFAULT_ORIGINS = ["https://cardly.study", "https://www.cardly.study", "https://cardin-ia.github.io"];
@@ -33,8 +32,7 @@ export default {
     const messages = toMessages(contents);
     const providers = [
       { name: "groq", ok: !!env.GROQ_API_KEY, run: () => groq(env, messages, temperature) },
-      { name: "gemini", ok: !!geminiKey(env), run: () => gemini(env, contents, temperature, env.GEMINI_MODEL || "gemini-flash-latest") },
-      { name: "gemini-lite", ok: !!geminiKey(env), run: () => gemini(env, contents, temperature, env.GEMINI_LITE_MODEL || "gemini-flash-lite-latest") },
+      { name: "gemini", ok: !!geminiKey(env), run: () => gemini(env, contents, temperature, env.GEMINI_MODEL || "gemini-3.8-flash") },
       { name: "workers-ai", ok: !!env.AI, run: () => workersAI(env, messages, temperature) },
     ];
 
@@ -51,6 +49,7 @@ export default {
       } catch (e) {
         if (e.status === 429) rateLimited = true;
         errors.push(`${p.name}: ${e.message}`);
+        console.log(`${p.name} failed, trying next provider: ${e.message}`);
       }
     }
     console.log("All providers failed:", errors.join(" | "));
@@ -83,7 +82,7 @@ async function workersAI(env, messages, temperature) {
 }
 
 /* ---------- helpers ---------- */
-function geminiKey(env) { return env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.API_KEY || ""; }
+function geminiKey(env) { return env.GEMINI_API_KEY || env.GEMINI_KEY || env.GOOGLE_API_KEY || env.API_KEY || ""; }
 
 // Gemini { role: "user" | "model", parts: [{ text }] } -> OpenAI-style messages
 function toMessages(contents) {
