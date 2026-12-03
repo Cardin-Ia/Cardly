@@ -12,21 +12,47 @@
  * tried if it hits a rate limit, errors, or times out.
  * Optional plain-text variables to override models:
  *   GROQ_MODEL, GEMINI_MODEL, CF_MODEL, ALLOWED_ORIGINS (comma-separated)
+ *
+ * Abuse protection (keeps the shared free limits for Cardly students):
+ *   - only answers requests from the allowed origins (others get 403)
+ *   - caps request size: one message <= MAX_MESSAGE_CHARS, and older chat
+ *     history is trimmed so a request sends at most MAX_TOTAL_CHARS
+ *   - per-visitor rate limit of RATE_LIMIT requests per minute, using the
+ *     optional Rate Limiting binding "RATE_LIMITER" (see wrangler.toml) or,
+ *     without it, a best-effort in-memory limit
  */
 
 const DEFAULT_ORIGINS = ["https://cardly.study", "https://www.cardly.study", "https://cardin-ia.github.io"];
 const TIMEOUT_MS = 25000;
+const MAX_BODY_BYTES = 200000;
+const MAX_MESSAGE_CHARS = 12000;
+const MAX_TOTAL_CHARS = 30000;
+const RATE_LIMIT = 20; // requests per minute per visitor
 
 export default {
   async fetch(request, env) {
-    const cors = corsHeaders(request, env);
+    const { cors, allowed } = corsHeaders(request, env);
+    // 1. Only answer the Cardly site (and localhost for testing).
+    if (!allowed) return json({ error: { message: "This AI service only works on cardly.study." } }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method !== "POST") return json({ error: { message: "Send a POST request." } }, 405, cors);
 
+    // 3. Per-visitor rate limit.
+    if (!(await withinRateLimit(request, env))) {
+      return json({ error: { message: "You're sending messages too fast. Wait a minute and try again." } }, 429, { ...cors, "Retry-After": "60" });
+    }
+
+    // 2. Size caps.
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) return json({ error: { message: "That request is too large." } }, 413, cors);
     let body;
-    try { body = await request.json(); } catch (e) { return json({ error: { message: "Invalid JSON." } }, 400, cors); }
-    const contents = Array.isArray(body && body.contents) ? body.contents.slice(-40) : null;
+    try { body = JSON.parse(raw); } catch (e) { return json({ error: { message: "Invalid JSON." } }, 400, cors); }
+    let contents = Array.isArray(body && body.contents) ? body.contents.slice(-40).filter(isTurn) : null;
     if (!contents || !contents.length) return json({ error: { message: "No messages were sent." } }, 400, cors);
+    if (turnLength(contents[contents.length - 1]) > MAX_MESSAGE_CHARS) {
+      return json({ error: { message: `That message is too long. Please keep it under ${MAX_MESSAGE_CHARS.toLocaleString("en-US")} characters.` } }, 413, cors);
+    }
+    contents = trimHistory(contents);
     const temperature = typeof body.generationConfig?.temperature === "number" ? body.generationConfig.temperature : 0.7;
 
     const messages = toMessages(contents);
@@ -81,6 +107,39 @@ async function workersAI(env, messages, temperature) {
   return { text: typeof text === "string" ? text : JSON.stringify(text), model };
 }
 
+/* ---------- abuse protection ---------- */
+const hits = new Map(); // fallback limiter: ip -> [timestamps], per worker instance
+async function withinRateLimit(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === "function") {
+    try { const { success } = await env.RATE_LIMITER.limit({ key: ip }); return success; } catch (e) { /* fall through */ }
+  }
+  const now = Date.now(), recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= RATE_LIMIT) { hits.set(ip, recent); return false; }
+  recent.push(now); hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear(); // keep memory bounded
+  return true;
+}
+
+function isTurn(c) { return c && (c.role === "user" || c.role === "model") && Array.isArray(c.parts); }
+function turnLength(c) { return (c.parts || []).reduce((n, p) => n + (typeof p.text === "string" ? p.text.length : 0), 0); }
+
+// Keep the site's opening context turns plus as much recent history as fits MAX_TOTAL_CHARS.
+function trimHistory(contents) {
+  const pinned = contents.length > 2 && contents[0].role === "user" && contents[1].role === "model" ? contents.slice(0, 2) : [];
+  const rest = contents.slice(pinned.length);
+  let budget = MAX_TOTAL_CHARS - pinned.reduce((n, c) => n + Math.min(turnLength(c), 8000), 0);
+  const kept = [];
+  for (let i = rest.length - 1; i >= 0; i--) {
+    const len = turnLength(rest[i]);
+    if (kept.length && len > budget) break;
+    kept.unshift(rest[i]); budget -= len;
+  }
+  while (kept.length > 1 && kept[0].role !== "user") kept.shift();
+  const clip = (c) => ({ role: c.role, parts: [{ text: (c.parts || []).map((p) => p.text || "").join("\n").slice(0, 8000) }] });
+  return [...pinned.map(clip), ...kept];
+}
+
 /* ---------- helpers ---------- */
 function geminiKey(env) { return env.GEMINI_API_KEY || env.GEMINI_KEY || env.GOOGLE_API_KEY || env.API_KEY || ""; }
 
@@ -117,13 +176,16 @@ function withTimeout(promise) {
 function corsHeaders(request, env) {
   const allowed = env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()) : DEFAULT_ORIGINS;
   const origin = request.headers.get("Origin") || "";
-  const ok = allowed.includes("*") || allowed.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const ok = allowed.includes("*") || (!!origin && allowed.includes(origin)) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   return {
-    "Access-Control-Allow-Origin": ok ? origin || "*" : allowed[0],
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Max-Age": "86400",
-    Vary: "Origin",
+    allowed: ok,
+    cors: {
+      "Access-Control-Allow-Origin": ok ? origin || "*" : allowed[0],
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400",
+      Vary: "Origin",
+    },
   };
 }
 

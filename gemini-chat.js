@@ -208,10 +208,10 @@
     <div id="gc-messages" role="log" aria-live="polite"></div>
     <div id="gc-chips" aria-label="Suggested follow-ups"></div>
     <form id="gc-form" autocomplete="off">
-      <textarea id="gc-input" rows="1" placeholder="Ask about any AP topic…" aria-label="Message Cardly AI"></textarea>
+      <textarea id="gc-input" rows="1" maxlength="12000" placeholder="Ask about any AP topic…" aria-label="Message Cardly AI"></textarea>
       <button id="gc-send" type="submit" aria-label="Send">${ic("send")}</button>
     </form>
-    <p class="gc-note">Cardly AI can make mistakes. Double-check important facts.</p>
+    <p class="gc-note">Cardly AI can make mistakes, so double-check important facts. Don't share personal info.</p>
     <div id="gc-study" hidden>
       <div class="gs-head">
         <button class="gc-hbtn" id="gs-back" type="button" aria-label="Back to chat">${ic("back")}</button>
