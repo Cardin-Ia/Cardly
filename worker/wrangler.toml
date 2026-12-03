@@ -1,0 +1,14 @@
+# Optional: deploy the Cardly AI worker with Wrangler (`npx wrangler deploy` from this folder).
+# Secrets are set separately:  npx wrangler secret put GROQ_API_KEY  /  GEMINI_API_KEY
+name = "cardly-gemini"
+main = "cardly-ai-worker.js"
+compatibility_date = "2026-11-01"
+
+[ai]
+binding = "AI"
+
+# Per-visitor limit: 20 requests per 60 seconds (used by withinRateLimit()).
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
