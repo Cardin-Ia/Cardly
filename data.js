@@ -147,6 +147,15 @@ const SUBJECTS = [
     ["Literature Unit 1 Vocabulary", 962176917],
     ["Literature Unit 2 Vocabulary", 980825727],
     ["Literature Unit 3 Vocabulary", 1177993606],
+    // AP Lit sets by CED unit (added after the originals so saved progress keeps its place)
+    ["Unit 1: Short Fiction I", 1155705613],
+    ["Unit 2: Poetry I", 1222167504],
+    ["Unit 3: Longer Fiction or Drama I", 636290440],
+    ["Unit 4: Short Fiction II", 476984830],
+    ["Unit 5: Poetry II", 574685526],
+    ["Units 6 & 9: Longer Fiction and Drama", 1238134773],
+    ["Unit 8: Poetry III", 579780526],
+    ["AP Lit Literary Terms (all units)", 1200475678],
   ] },
 
   /* ---------- History & Social Science ---------- */
