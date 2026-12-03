@@ -2,52 +2,174 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Cardly</title>
-<link rel="icon" href="assets/cardly-logo.png" />
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/cardly-logo.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#070f1f">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cardly · AP flashcards for every course</title>
+<meta name="description" content="Free AP flashcards for all 40 AP courses, unit by unit, with exam countdowns, progress tracking and Cardly AI, a study buddy that quizzes you." />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Cardly" />
+<meta name="theme-color" content="#060b18" />
+<meta property="og:title" content="Cardly · AP flashcards for every course" />
+<meta property="og:description" content="Unit-by-unit flashcards for all 40 AP courses, plus an AI study buddy." />
+<meta property="og:image" content="https://cardly.study/assets/icon-512.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css" />
+<script>
+  /* apply the saved theme before first paint */
+  try { var t = JSON.parse(localStorage.getItem("cardly:v2") || "{}").theme; if (t && t[6]) document.documentElement.setAttribute("data-light", ""); } catch (e) {}
+</script>
 </head>
 <body>
-<header class="top">
-  <a href="#/" aria-label="Cardly home"><img src="assets/cardly-logo.png" alt="Cardly logo" class="logo" /></a>
-  <div class="search"><input id="search" type="search" placeholder="Search every deck…  press /" autocomplete="off" aria-label="Search decks" /></div>
-  <button id="theme-btn" class="btn" aria-label="Change theme">Theme</button>
-  <div id="theme-pop" class="pop"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.2 2.2M9.5 2.5h5M19 6l1.5-1.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 2.8a9.2 9.2 0 1 0 0 18.4c1.2 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8h2.2c2.6 0 4.3-1.9 4.3-4.4 0-4.4-4.1-7.9-9.2-7.9z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.2" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.2 12 3.3l8.5 6.9V19a1.6 1.6 0 0 1-1.6 1.6h-4.2v-6h-5.4v6H5.1A1.6 1.6 0 0 1 3.5 19z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1-4.5-4.3 6.1-.8z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5 12.8 8.3 17.6 10 12.8 11.8 11 16.6 9.2 11.8 4.4 10 9.2 8.3z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 18 6-6-6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6.5 9.5 17 4 11.5"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4L19 12z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21.5c3.9 0 6.5-2.7 6.5-6.5 0-3.6-2.6-5.8-4.1-8.6-.4 1.8-1.4 3-2.8 3.4.3-3-1-5.9-3.6-7.3.3 3.6-1.6 5.6-2.8 7.6A8 8 0 0 0 5.5 15c0 3.8 2.6 6.5 6.5 6.5z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.5 9 4.8 9-4.8"/><path d="m3 16.5 9 4.8 9-4.8"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6"/><path d="M20.5 3.5v5h-5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19.5v-15M5.5 11 12 4.5l6.5 6.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="7" y="3.5" width="13" height="16" rx="2.5" transform="rotate(8 13.5 11.5)"/><path d="M5.6 7.2 4.4 17.4a2.4 2.4 0 0 0 2.1 2.7l6.2.7"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></symbol>
+  </defs>
+</svg>
+
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <a class="brand" href="#/" aria-label="Cardly home">
+    <img src="assets/logo.png" alt="" class="logo" width="52" height="44" />
+  </a>
+  <button class="search-pill" id="open-search" type="button" aria-label="Search courses and decks">
+    <svg class="i"><use href="#i-search"/></svg>
+    <span class="sp-text">Search <b id="sp-count">all AP courses</b> &amp; decks</span>
+    <kbd class="sp-kbd">/</kbd>
+  </button>
+  <div class="top-actions">
+    <button class="chip-btn" id="timer-btn" type="button" aria-label="Focus timer" aria-haspopup="dialog" aria-expanded="false">
+      <svg class="i"><use href="#i-timer"/></svg><span id="timer-label">Focus</span>
+    </button>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Change theme" aria-haspopup="dialog" aria-expanded="false">
+      <svg class="i"><use href="#i-palette"/></svg>
+    </button>
+  </div>
+
+  <div class="pop" id="theme-pop" role="dialog" aria-label="Themes" hidden>
+    <p class="pop-title">Theme</p>
+    <div class="swatches" id="swatches"></div>
+  </div>
+
+  <div class="pop timer-pop" id="timer-pop" role="dialog" aria-label="Focus timer" hidden>
+    <div class="tm-dial">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tm-trk" cx="60" cy="60" r="52"/><circle class="tm-val" id="tm-ring" cx="60" cy="60" r="52"/></svg>
+      <div class="tm-read"><b id="tm-time">25:00</b><small id="tm-mode">Focus session</small></div>
+    </div>
+    <div class="tm-presets" id="tm-presets">
+      <button type="button" data-min="25" data-mode="Focus session">25 min</button>
+      <button type="button" data-min="50" data-mode="Deep focus">50 min</button>
+      <button type="button" data-min="5" data-mode="Short break">5 min break</button>
+    </div>
+    <div class="tm-ctl">
+      <button class="btn pri" id="tm-start" type="button"><svg class="i"><use href="#i-play"/></svg><span>Start</span></button>
+      <button class="btn ghost" id="tm-reset" type="button" aria-label="Reset timer"><svg class="i"><use href="#i-reset"/></svg></button>
+    </div>
+    <p class="tm-note" id="tm-note">Pomodoro: 25 min of focus, then a 5 min break.</p>
+  </div>
 </header>
+
 <p class="credit">Flashcard sets by CHS Grad and UC Berkeley CS Major Cardin Ia · <a href="https://quizlet.com/user/Cardin_5/folders" target="_blank" rel="noopener">My Quizlet Profile</a></p>
 
-<main class="container">
-  <section id="view-home"></section>
+<main class="container" id="main" tabindex="-1">
+  <section id="view-home" aria-live="polite"></section>
   <section id="view-subject" hidden></section>
-  <details id="ios" class="ios">
-    <summary>Add Cardly to your Home Screen on iOS</summary>
-    <p class="muted">Safari → Share → Add to Home Screen</p>
-    <img src="assets/ios1.png" alt="How to add Cardly to Home Screen on iOS" loading="lazy">
+  <details id="ios" class="ios glass">
+    <summary><span>📲</span> Add Cardly to your Home Screen</summary>
+    <div class="ios-body">
+      <p><b>iPhone:</b> Safari → Share → <em>Add to Home Screen</em>. <b>Android:</b> Chrome menu ⋮ → <em>Add to Home screen</em>.</p>
+      <img src="assets/ios1.png" alt="How to add Cardly to the Home Screen on iOS" loading="lazy" width="800" height="2000">
+    </div>
   </details>
 </main>
 
-<footer class="foot"><a href="#/">← Back to Home</a></footer>
+<footer class="foot">
+  <a href="#/" class="foot-home"><svg class="i"><use href="#i-back"/></svg> Back to Home</a>
+  <p>Made for AP students · Decks open on <a href="https://quizlet.com/user/Cardin_5/folders" target="_blank" rel="noopener">Quizlet</a></p>
+  <p class="fine">AP® is a trademark registered by the College Board, which is not affiliated with, and does not endorse, this site.</p>
+</footer>
 
-<div id="quizlet-modal" class="modal">
-  <div class="mc">
-    <div class="mh">
-      <span id="modal-title">Flashcards</span>
-      <span class="mb">
-        <button class="btn" id="prev" aria-label="Previous deck">‹</button>
-        <button class="btn" id="next" aria-label="Next deck">›</button>
-        <button class="btn pri" id="mark">Mark studied</button>
-        <button class="btn" id="close-modal" aria-label="Close">×</button>
-      </span>
+<nav class="bnav" aria-label="Quick navigation">
+  <a href="#/" data-nav="home"><svg class="i"><use href="#i-home"/></svg><span>Home</span></a>
+  <button type="button" data-nav="search"><svg class="i"><use href="#i-search"/></svg><span>Search</span></button>
+  <button type="button" data-nav="mine"><svg class="i"><use href="#i-star"/></svg><span>My classes</span></button>
+  <button type="button" data-nav="timer"><svg class="i"><use href="#i-timer"/></svg><span id="bnav-timer">Focus</span></button>
+  <button type="button" data-nav="ai" data-ai><span class="bnav-ai"><svg class="i"><use href="#i-spark"/></svg></span><span>Ask AI</span></button>
+</nav>
+
+<!-- study modal -->
+<div id="quizlet-modal" class="study" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+  <div class="st-panel">
+    <header class="st-head">
+      <span class="st-emoji" id="st-emoji" aria-hidden="true"></span>
+      <div class="st-titles">
+        <b id="modal-title">Flashcards</b>
+        <small id="st-sub"></small>
+      </div>
+      <div class="st-actions">
+        <button class="icon-btn" id="prev" type="button" aria-label="Previous deck" title="Previous deck (←)"><svg class="i"><use href="#i-left"/></svg></button>
+        <button class="icon-btn" id="next" type="button" aria-label="Next deck" title="Next deck (→)"><svg class="i"><use href="#i-right"/></svg></button>
+        <button class="btn pri" id="mark" type="button"><svg class="i"><use href="#i-check"/></svg><span>Mark studied</span></button>
+        <a class="icon-btn" id="st-open" href="#" target="_blank" rel="noopener" aria-label="Open in Quizlet" title="Open in Quizlet (Learn, Test, Match)"><svg class="i"><use href="#i-ext"/></svg></a>
+        <button class="btn ai-btn" id="st-ai" type="button" data-ai aria-label="Ask Cardly AI about this deck" title="Ask Cardly AI about this deck"><svg class="i"><use href="#i-spark"/></svg><span>Ask AI</span></button>
+      </div>
+      <button class="icon-btn st-close" id="close-modal" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="st-track" id="st-track" aria-hidden="true"></div>
+    <div class="st-body">
+      <div class="st-skel" aria-hidden="true"><div class="skel-card"><i></i><i></i><i></i></div><p>Shuffling your cards…</p></div>
+      <iframe id="quizlet-frame" title="Quizlet flashcards" src="about:blank" allowfullscreen></iframe>
     </div>
-    <iframe id="quizlet-frame" src="" allowfullscreen loading="lazy"></iframe>
   </div>
 </div>
+
+<!-- command palette -->
+<div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Search" hidden>
+  <div class="pal-box">
+    <label class="pal-in">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input id="pal-input" type="search" placeholder="Search courses, units, decks…" autocomplete="off" spellcheck="false" aria-controls="pal-list" />
+      <kbd>esc</kbd>
+    </label>
+    <div id="pal-list" class="pal-list" role="listbox"></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
 
 <script src="data.js"></script>
 <script src="app.js"></script>
